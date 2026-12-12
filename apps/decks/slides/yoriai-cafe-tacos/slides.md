@@ -59,7 +59,7 @@ layout: content
 
 ## 本日のタコス
 
-![本日のタコスとサルサ2種とライム](/slides/yoriai-cafe-tacos/assets/tacos.jpg){width="2212" height="1659" class="h-auto w-auto rounded-lg" style="display:block;margin:20px auto"}
+![本日のタコスとサルサ2種とライム](/slides/yoriai-cafe-tacos/assets/tacos.jpg){width="2212" height="1659" class="rounded-lg" style="display:block;margin:20px auto;width:1130px;height:auto"}
 
 ---
 background: "/slides/templates/af4e26a78715.png"
