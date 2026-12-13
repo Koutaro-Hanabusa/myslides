@@ -164,6 +164,6 @@ layout: statement
 
 ## 赤神さん ご結婚おめでとうございます！
 
-![赤神さんの結婚の記念写真](/slides/yoriai-cafe-tacos/assets/wedding.jpg){width="1041" height="589" class="rounded-lg" style="display:block;margin:20px auto;width:1300px;height:auto"}
+![赤神さんの結婚の記念写真](/slides/yoriai-cafe-tacos/assets/wedding.jpg){width="1206" height="792" class="rounded-lg" style="display:block;margin:20px auto;width:1150px;height:auto"}
 
 [x.com/soraakagami0709/status/2124508735418863951](https://x.com/soraakagami0709/status/2124508735418863951)
