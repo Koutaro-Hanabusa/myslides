@@ -27,6 +27,16 @@ export function getSlideTitle(config: SlideConfig): string {
 }
 
 export const SLIDES_CONFIG: Record<string, SlideConfig> = {
+  "void-og-image": {
+    slug: "void-og-image",
+    title: "個人サイトOGPの戦い",
+    description: "個人サイトのOGP画像生成を自前実装からVoidのvoid/imageへ移すまでのLT",
+    author: "ぶりお",
+    authorUrl: "https://twitter.com/burio_16",
+    date: "2026/12/17",
+    event: "中野.dev #1",
+    eventUrl: "https://nakano-dev.connpass.com/event/412657/",
+  },
   "yoriai-cafe-tacos": {
     slug: "yoriai-cafe-tacos",
     title: "本日のタコス",

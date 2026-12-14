@@ -218,6 +218,16 @@
         "vue-router": "5.4.0",
       },
     },
+    "apps/decks/slides/void-og-image": {
+      "name": "@mySlides/slide-void-og-image",
+      "dependencies": {
+        "@slidev/cli": "52.20.1",
+        "@slidev/client": "52.20.1",
+        "reka-ui": "2.11.0",
+        "vue": "3.5.43",
+        "vue-router": "5.4.0",
+      },
+    },
     "apps/decks/slides/yoriai-cafe-tacos": {
       "name": "@mySlides/slide-yoriai-cafe-tacos",
       "dependencies": {
@@ -712,6 +722,8 @@
     "@mySlides/slide-vite-plus-retro-v2-en": ["@mySlides/slide-vite-plus-retro-v2-en@workspace:apps/decks/slides/vite-plus-retro-v2-en"],
 
     "@mySlides/slide-vitest5-vrt": ["@mySlides/slide-vitest5-vrt@workspace:apps/decks/slides/vitest5-vrt"],
+
+    "@mySlides/slide-void-og-image": ["@mySlides/slide-void-og-image@workspace:apps/decks/slides/void-og-image"],
 
     "@mySlides/slide-yoriai-cafe-tacos": ["@mySlides/slide-yoriai-cafe-tacos@workspace:apps/decks/slides/yoriai-cafe-tacos"],
 
