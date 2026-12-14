@@ -96,6 +96,7 @@ layout: split
 ## Open Graph Protocolとは
 
 - Webページをソーシャルグラフ上の「リッチなオブジェクト」にする仕組み
+- Facebook発の仕様、<br>Web標準ではないがデファクトスタンダード
 - `<head>` の `<meta>` タグで記述、必須は4つ
 
 ```html
