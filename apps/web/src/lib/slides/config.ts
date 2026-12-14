@@ -29,7 +29,7 @@ export function getSlideTitle(config: SlideConfig): string {
 export const SLIDES_CONFIG: Record<string, SlideConfig> = {
   "void-og-image": {
     slug: "void-og-image",
-    title: "個人サイトOGPの戦い",
+    title: "オレオレサイトOG画像冒険記",
     description: "個人サイトのOGP画像生成を自前実装からVoidのvoid/imageへ移すまでのLT",
     author: "ぶりお",
     authorUrl: "https://twitter.com/burio_16",
