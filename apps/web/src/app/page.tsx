@@ -4,7 +4,6 @@ import { getSlideTitle, SLIDES_CONFIG } from "@/lib/slides/config";
 
 const slides = [
   { config: SLIDES_CONFIG["void-og-image"] },
-  { config: SLIDES_CONFIG["yoriai-cafe-tacos"] },
   { config: SLIDES_CONFIG["is-my-architecture-the-strongest"] },
   { config: SLIDES_CONFIG["vitest5-vrt"] },
   {
