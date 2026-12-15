@@ -27,6 +27,26 @@ export function getSlideTitle(config: SlideConfig): string {
 }
 
 export const SLIDES_CONFIG: Record<string, SlideConfig> = {
+  "void-og-image": {
+    slug: "void-og-image",
+    title: "オレオレサイトOG画像冒険記",
+    description: "個人サイトのOGP画像生成を自前実装からVoidのvoid/imageへ移すまでのLT",
+    author: "ぶりお",
+    authorUrl: "https://twitter.com/burio_16",
+    date: "2026/12/17",
+    event: "中野.dev #1",
+    eventUrl: "https://nakano-dev.connpass.com/event/412657/",
+  },
+  "yoriai-cafe-tacos": {
+    slug: "yoriai-cafe-tacos",
+    title: "本日のタコス",
+    description: "Yoriai.cafe 懇親会でのタコス紹介 LT",
+    author: "ぶりお",
+    authorUrl: "https://twitter.com/burio_16",
+    date: "2026/12/13",
+    event: "Yoriai.cafe 懇親会",
+    eventUrl: "https://yoriai-tech-1.connpass.com/event/412446/",
+  },
   "is-my-architecture-the-strongest": {
     slug: "is-my-architecture-the-strongest",
     title: "「ぼくの考えた最強のTanstack Routerディレクトリ構成 」は最強だったのか",
