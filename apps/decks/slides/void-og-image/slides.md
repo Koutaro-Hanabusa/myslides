@@ -1,16 +1,16 @@
 ---
 theme: none
-title: "個人サイトOGPの戦い"
+title: "オレオレサイトOG画像冒険記"
 titleTemplate: "%s | 中野.dev #1"
 lang: ja
 favicon: "/assets/favicon.ico"
 seoMeta:
-  ogTitle: "個人サイトOGPの戦い"
+  ogTitle: "オレオレサイトOG画像冒険記"
   ogDescription: "中野.dev #1 での発表資料 by ぶりお @burio_16"
   ogImage: "https://slide.burio16.com/void-og-image/og-image.png"
   ogUrl: "https://slide.burio16.com/void-og-image/"
   twitterCard: "summary_large_image"
-  twitterTitle: "個人サイトOGPの戦い"
+  twitterTitle: "オレオレサイトOG画像冒険記"
   twitterDescription: "中野.dev #1 での発表資料 by ぶりお @burio_16"
   twitterImage: "https://slide.burio16.com/void-og-image/og-image.png"
   twitterSite: "@burio_16"
@@ -33,7 +33,7 @@ background: "/slides/templates/4830e1037835.png"
 
 ### 中野.dev #1
 
-# 個人サイトOGPの戦い
+# オレオレサイトOG画像冒険記
 
 ### ぶりお @burio_16
 
@@ -96,6 +96,7 @@ layout: split
 ## Open Graph Protocolとは
 
 - Webページをソーシャルグラフ上の「リッチなオブジェクト」にする仕組み
+- Facebook発の仕様、<br>Web標準ではないがデファクトスタンダード
 - `<head>` の `<meta>` タグで記述、必須は4つ
 
 ```html
