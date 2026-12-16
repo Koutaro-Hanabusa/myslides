@@ -70,6 +70,7 @@ contentClass: "statement-prose"
 # もちろん持ってますね！
 
 ![burio16.com のブログ一覧](/slides/void-og-image/assets/blog-top.png){width="1274" height="1233" class="rounded-lg" style="display:block;margin:24px auto 0;height:640px;width:auto"}
+ひとりアドカレ投稿中!
 
 ---
 layout: statement
@@ -97,7 +98,7 @@ layout: split
 
 - Webページをソーシャルグラフ上の「リッチなオブジェクト」にする仕組み
 - Facebook発の仕様、<br>Web標準ではないがデファクトスタンダード
-- `<head>` の `<meta>` タグで記述、必須は4つ
+- `<head>` の `<meta>` タグで 記述
 
 ```html
 <meta property="og:title"
@@ -147,7 +148,7 @@ return new ImageResponse(
 );
 ```
 
-**JSX** → **Satori** → **SVG** → **resvg** → **PNG**
+JSX → SatoriがSVGへ → resvgが PNGへ
 
 - `@vercel/og`（`next/og`）、`workers-og`、`@cf-wasm/og` すべてこの構成
 - Wasmを同梱してWorkers上で実行
@@ -156,16 +157,16 @@ return new ImageResponse(
 background: "/slides/templates/af4e26a78715.png"
 ---
 
-## 戦いの歴史
+## 冒険の歴史
 
-| 時期 | 動かした場所 | 画像生成 |
-| --- | --- | --- |
-| 2025/10〜11 | Pages Functions | `@vercel/og`、実装と削除の繰り返し |
-| 2025/11〜2026/01 | ― | あきらめ期（全記事同じ画像） |
-| 2026/02 | Pages Functions | `@vercel/og` で復活 |
-| 2026/05 | Workers（TanStack Start） | `workers-og` → `@cf-wasm/og` |
-| 2026/10 | Void | `@cf-wasm/og` のまま |
-| 2026/12 | Void | `void/image` に刷新 |
+| 時期 | 実行環境 | フレームワーク | 画像生成 |
+| --- | --- | --- | --- |
+| 2025/10〜11 | Pages Functions ⇄ Workers | TanStack Router | `@vercel/og`<br>実装と削除の繰り返し |
+| 2025/11〜2026/01 | ― | TanStack Router | あきらめ期（全記事同じ画像） |
+| 2026/02 | Pages Functions | TanStack Router | `@vercel/og` で復活 |
+| 2026/05 | Workers | TanStack Start | `workers-og` → `@cf-wasm/og` |
+| 2026/10 | Workers | Void | `@cf-wasm/og` のまま |
+| 2026/12 | Workers | Void | `void/image` に刷新 |
 
 ---
 layout: statement
@@ -258,8 +259,8 @@ background: "/slides/templates/af4e26a78715.png"
 | Workerサイズ | 約5MB | 約159KB |
 | 影響範囲 | アプリ全体 | 画像のURLだけ |
 
-- 待つのはSNSのクローラー → 速度より軽さ
-- やり方は1つ、Takumiは `void-image-takumi` へ
+- OG画像のエンドポイントはSNSクローラー向けなので速度より軽さを取る
+- 当初のTakumiは サードパーティとして `void-image-takumi` へ
 
 [voidzero-dev/void#688](https://github.com/voidzero-dev/void/pull/688){class="slide-note"}
 
@@ -279,5 +280,4 @@ background: "/slides/templates/af4e26a78715.png"
 contentClass: "statement-prose"
 ---
 
-# OGPは自前で作るものから<br>フレームワークが用意するものへ
-
+# Voidめっちゃいいぞ！！！
