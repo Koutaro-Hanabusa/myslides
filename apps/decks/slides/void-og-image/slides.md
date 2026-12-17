@@ -272,6 +272,8 @@ background: "/slides/templates/af4e26a78715.png"
 
 - 書き方が決まっているのは楽
 - `void/image` のimportだけでBrowser Runのbindingまで用意
+  - ただしCloudflare以外では標準のBrowser Runが使えず、rendererの差し替えが必要
+  - そもそもVoidはCloudflare前提なので、そこは受け入れて使うもの
 - Browser Runの利用枠は少し気になるが、個人では問題無し
 
 ---
