@@ -27,6 +27,15 @@ export function getSlideTitle(config: SlideConfig): string {
 }
 
 export const SLIDES_CONFIG: Record<string, SlideConfig> = {
+  "all-frontend-conference-2026": {
+    slug: "all-frontend-conference-2026",
+    title: "今年のフロカン全部いってみた",
+    description: "2026年のフロントエンドカンファレンスに全部参加してみた話",
+    author: "ぶりお",
+    authorUrl: "https://twitter.com/burio_16",
+    date: "2026/12/21",
+    event: "社内LT会",
+  },
   "void-og-image": {
     slug: "void-og-image",
     title: "オレオレサイトOG画像冒険記",

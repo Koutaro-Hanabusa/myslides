@@ -82,5 +82,9 @@
   "void-og-image": {
     "file": "slides/void-og-image/slides.md",
     "count": 17
+  },
+  "all-frontend-conference-2026": {
+    "file": "slides/all-frontend-conference-2026/slides.md",
+    "count": 25
   }
 }

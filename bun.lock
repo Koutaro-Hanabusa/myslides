@@ -38,6 +38,16 @@
         "vue-router": "5.4.0",
       },
     },
+    "apps/decks/slides/all-frontend-conference-2026": {
+      "name": "@mySlides/slide-all-frontend-conference-2026",
+      "dependencies": {
+        "@slidev/cli": "52.20.1",
+        "@slidev/client": "52.20.1",
+        "reka-ui": "2.11.0",
+        "vue": "3.5.43",
+        "vue-router": "5.4.0",
+      },
+    },
     "apps/decks/slides/autofocus-correct-usage": {
       "name": "@mySlides/slide-autofocus-correct-usage",
       "dependencies": {
@@ -676,6 +686,8 @@
     "@mySlides/decks": ["@mySlides/decks@workspace:apps/decks"],
 
     "@mySlides/slide-25-graduate": ["@mySlides/slide-25-graduate@workspace:apps/decks/slides/25-graduate"],
+
+    "@mySlides/slide-all-frontend-conference-2026": ["@mySlides/slide-all-frontend-conference-2026@workspace:apps/decks/slides/all-frontend-conference-2026"],
 
     "@mySlides/slide-autofocus-correct-usage": ["@mySlides/slide-autofocus-correct-usage@workspace:apps/decks/slides/autofocus-correct-usage"],
 
