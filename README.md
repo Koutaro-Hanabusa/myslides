@@ -158,6 +158,26 @@ vp run slides:test:browser                # 全ページをPC幅・スマホ幅�
 task pdf -- nix-for-everyone slides.pdf   # SlidevでPDF出力（クリック段階を含む）
 ```
 
+### ターミナルで発表する
+
+```sh
+task present -- void-og-image            # Slidevを起動し、ブラウザと発表者画面を開く
+task present -- void-og-image --no-open  # ブラウザを自動で開かない
+```
+
+ブラウザを投影側に出し、手元のターミナルで現在・次のスライド、ノート、経過時間を見ながら操作します。`v-click`の段階送りにも対応し、ブラウザ側で操作した場合もターミナルに反映されます。ノートは各スライド末尾のHTMLコメントです。先頭のfrontmatterに`duration: 10min`を書くと残り時間も表示します。
+
+| キー                    | 操作                                |
+| ----------------------- | ----------------------------------- |
+| `→` / `Space` / `Enter` | 次へ                                |
+| `←`                     | 前へ                                |
+| `↑` / `↓`               | ノートをスクロール                  |
+| 数字 + `Enter`          | 指定ページへ移動                    |
+| `t` / `r`               | タイマーの開始・一時停止 / リセット |
+| `q` を2回 / `Ctrl+C`    | 終了（Slidevも停止）                |
+
+[vue-tui](https://github.com/vuejs-ai/vue-tui)でSlidevの開発サーバーを包んだもので、実装は `packages/present/` にあります。Slidevの内部同期（`/@server-reactive/nav`）を使うため、Slidevの更新時は動作を確認してください。
+
 OG画像は各資料の `og-image.png` をGit管理し、通常ビルドではそのままコピーします。新規作成・表紙変更時だけ `generate:ogp` を実行し、生成画像もコミットしてください。
 
 ブラウザ検証はビルド後に実行します。`apps/decks/test-results/` に全ページのスクリーンショットとJSONレポートが出力されます。スライドを追加・削除した場合は `apps/decks/decks.json` の枚数と旧URLの対応表も更新してください。

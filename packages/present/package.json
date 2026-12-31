@@ -1,0 +1,13 @@
+{
+  "name": "@mySlides/present",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "present": "node src/cli.mjs"
+  },
+  "dependencies": {
+    "@slidev/parser": "52.20.1",
+    "@vue-tui/runtime": "0.3.0",
+    "vue": "3.5.43"
+  }
+}
