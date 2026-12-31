@@ -39,6 +39,8 @@ export function toPlainText(markdown) {
         .map((part, index) => (index % 2 ? part.slice(1, -1) : stripInline(part)))
         .join("")
         .replace(/^#{1,6}\s+/, "")
+        // 長い日本語は1語として折り返されるため、行頭記号だけが前の行に残らないようつなぐ。
+        .replace(/^(\s*(?:[-*+]|\d+\.)) +/, "$1\u00a0")
         .trimEnd(),
     );
   }

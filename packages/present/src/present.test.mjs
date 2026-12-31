@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { renderToString } from "@vue-tui/runtime";
+import { renderToString, Text } from "@vue-tui/runtime";
 import { h, shallowRef } from "vue";
 import { test } from "vite-plus/test";
 import { App } from "./app.mjs";
@@ -106,6 +106,12 @@ test("Markdown is shown as readable text without touching code", () => {
     ),
     "A B\n[画像: 図]\nx <head>\n  <b>**raw**</b>",
   );
+});
+
+test("a list marker stays on the same line as long Japanese text", () => {
+  const body = toPlainText("- 選択肢が多く新たな出会いがある");
+  const screen = renderToString({ render: () => h(Text, null, () => body) }, { width: 20 });
+  assert.match(screen, /^-\s選択肢/);
 });
 
 test("notes, duration and hidden slides follow Slidev's own parser", async () => {
