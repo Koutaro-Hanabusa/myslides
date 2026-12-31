@@ -17,6 +17,16 @@ tasks:
     cmds:
       - node scripts/new-slide.mjs corporate {{.CLI_ARGS}}
 
+  present:
+    desc: Present a slide deck in the terminal
+    summary: |
+      Usage:
+        task present -- <slide-name>
+        task present -- <slide-name> --browser [--port 3030] [--no-open]
+    interactive: true
+    cmds:
+      - node packages/present/src/cli.mjs {{.CLI_ARGS}}
+
   pdf:
     desc: Export a presentation to PDF using Slidev
     summary: |
