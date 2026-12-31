@@ -1,12 +1,73 @@
 import { Box, Text, useApp, useBoxMetrics, useInput, useLayoutSize } from "@vue-tui/runtime";
 import { computed, defineComponent, h, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { elapsedMs, formatTime } from "./session.mjs";
+import { renderSlide } from "./slide.mjs";
 
 const ACCENT = "cyan";
 const text = (props, content) => h(Text, props, () => content);
 const box = (props, children) => h(Box, props, () => children);
 
-/** 見出し付きの枠。scroll を渡すと、はみ出した分を送って表示できる。 */
+/** スライド1枚を、指定された大きさで描画する。 */
+const SlideView = defineComponent({
+  props: { slide: Object, clicks: Number, width: Number, height: Number, publicDir: String },
+  emits: ["clipped"],
+  setup(props, { emit }) {
+    const lines = shallowRef([]);
+    let latest = 0;
+    watch(
+      () => [props.slide, props.clicks, props.width, props.height],
+      async ([slide, clicks, width, height]) => {
+        const id = ++latest;
+        if (!slide || width < 1 || height < 1) {
+          lines.value = [];
+          return;
+        }
+        let result;
+        try {
+          result = await renderSlide(slide, { width, height, clicks, publicDir: props.publicDir });
+        } catch (error) {
+          result = { lines: [`描画できません: ${error.message}`.slice(0, width)], clipped: false };
+        }
+        // ページ送りが速いとき、先に始めた描画が後から届いても表示しない。
+        if (id !== latest) return;
+        lines.value = result.lines;
+        emit("clipped", result.clipped);
+      },
+      { immediate: true },
+    );
+    return () =>
+      box(
+        { flexDirection: "column", flexShrink: 0 },
+        lines.value.map((line, index) => h(Text, { key: index, wrap: "truncate" }, () => line)),
+      );
+  },
+});
+
+/** 発表者画面の中に、枠に合わせた大きさでスライドを表示する。 */
+const SlidePanel = defineComponent({
+  props: { title: String, slide: Object, clicks: Number, publicDir: String },
+  setup(props) {
+    const viewport = shallowRef(null);
+    const { width, height } = useBoxMetrics(viewport);
+    return () =>
+      box({ flexDirection: "column", flexGrow: 1, flexBasis: 0, overflow: "hidden" }, [
+        box({ flexShrink: 0, paddingX: 1 }, [text({ bold: true, color: ACCENT }, props.title)]),
+        h(Box, { ref: viewport, flexGrow: 1, flexBasis: 0, overflow: "hidden" }, () => [
+          props.slide
+            ? h(SlideView, {
+                slide: props.slide,
+                clicks: props.clicks,
+                width: width.value,
+                height: height.value,
+                publicDir: props.publicDir,
+              })
+            : text({ dimColor: true }, " （最後のスライドです）"),
+        ]),
+      ]);
+  },
+});
+
+/** 見出し付きの枠。はみ出した分は scroll で送って表示する。 */
 const ScrollPanel = defineComponent({
   props: { title: String, content: String, dim: Boolean, scroll: Number },
   emits: ["limit"],
@@ -18,9 +79,8 @@ const ScrollPanel = defineComponent({
     const limit = computed(() => Math.max(0, inner.height.value - outer.height.value));
     watch(limit, (value) => emit("limit", value));
     return () => {
-      const offset = Math.min(props.scroll ?? 0, limit.value);
-      const position = props.scroll === undefined ? " …" : ` (↑↓ ${offset}/${limit.value})`;
-      const more = limit.value ? position : "";
+      const offset = Math.min(props.scroll, limit.value);
+      const more = limit.value ? ` (↑↓ ${offset}/${limit.value})` : "";
       return box(
         {
           flexDirection: "column",
@@ -55,7 +115,7 @@ const ScrollPanel = defineComponent({
 });
 
 export const App = defineComponent({
-  props: { deck: Object, session: Object, url: String },
+  props: { deck: Object, session: Object, url: String, publicDir: String },
   setup(props) {
     const { exit } = useApp();
     const { width, height } = useLayoutSize();
@@ -65,6 +125,8 @@ export const App = defineComponent({
     const scrollLimit = ref(0);
     const digits = ref("");
     const confirmQuit = ref(false);
+    const showNotes = ref(false);
+    const clipped = ref(false);
     const clock = setInterval(() => (now.value = Date.now()), 250);
     onScopeDispose(() => clearInterval(clock));
 
@@ -94,14 +156,15 @@ export const App = defineComponent({
       j: () => scrollBy(1),
       home: () => goto(1),
       end: () => goto(slides.value.length),
+      n: () => (showNotes.value = !showNotes.value),
       t: toggleTimer,
       r: resetTimer,
     };
 
     function press(key) {
-      // 終了すると投影中のサーバーも止まるため、誤操作を防ぐ。
       if (key === "q") {
-        if (confirmQuit.value) exit();
+        // ブラウザに投影しているときは配信も止まるため、誤操作を防ぐ。
+        if (!props.url || confirmQuit.value) exit();
         confirmQuit.value = true;
         return;
       }
@@ -145,12 +208,38 @@ export const App = defineComponent({
         return text({ color: ACCENT }, `移動先: ${digits.value}（Enterで移動 / Escで取消）`);
       return text(
         { dimColor: true, wrap: "truncate" },
-        "→/Space 次  ← 前  ↑↓ ノート  数字+Enter 移動  t 計時  r リセット  q 終了",
+        "→/Space 次  ← 前  n スライドのみ  ↑↓ ノート  数字+Enter 移動  t 計時  r リセット  q 終了",
+      );
+    };
+
+    // 投影の邪魔にならないよう、普段はページ番号だけを出す。
+    const slideStatus = () => {
+      if (confirmQuit.value || digits.value) return footer();
+      if (props.url && !state.connected)
+        return text({ color: "red", wrap: "truncate" }, "Slidev に接続しています…");
+      const warning = clipped.value ? "画面が小さく、一部を表示できていません  " : "";
+      return text(
+        { dimColor: true, wrap: "truncate" },
+        `${warning}${state.page}/${slides.value.length}`,
       );
     };
 
     return () => {
       const total = slides.value.length;
+      if (!showNotes.value)
+        return box({ flexDirection: "column", width: width.value, height: height.value }, [
+          h(SlideView, {
+            slide: slide.value,
+            clicks: state.clicks,
+            width: width.value,
+            height: height.value - 1,
+            publicDir: props.publicDir,
+            onClipped: (value) => (clipped.value = value),
+          }),
+          box({ flexShrink: 0, height: 1, justifyContent: "flex-end", paddingX: 1 }, [
+            slideStatus(),
+          ]),
+        ]);
       const clicks = state.clicksTotal
         ? `  ◆ ${Math.min(state.clicks, state.clicksTotal)}/${state.clicksTotal}`
         : "";
@@ -173,15 +262,21 @@ export const App = defineComponent({
               flexDirection: width.value < 80 ? "column-reverse" : "row",
             },
             [
-              box({ flexDirection: "column", flexGrow: 2, flexBasis: 0 }, [
-                h(ScrollPanel, { title: "現在", content: slide.value?.body }),
-                h(ScrollPanel, {
+              box({ flexDirection: "column", flexGrow: 1, flexBasis: 0 }, [
+                h(SlidePanel, {
+                  title: "現在",
+                  slide: slide.value,
+                  clicks: state.clicks,
+                  publicDir: props.publicDir,
+                }),
+                h(SlidePanel, {
                   title: "次",
-                  dim: true,
-                  content: nextSlide.value?.body ?? "（最後のスライドです）",
+                  slide: nextSlide.value,
+                  clicks: 0,
+                  publicDir: props.publicDir,
                 }),
               ]),
-              box({ flexDirection: "column", flexGrow: 3, flexBasis: 0 }, [
+              box({ flexDirection: "column", flexGrow: 1, flexBasis: 0 }, [
                 h(ScrollPanel, {
                   title: "ノート",
                   dim: !slide.value?.note,
@@ -195,11 +290,12 @@ export const App = defineComponent({
             ],
           ),
           box({ flexShrink: 0, paddingX: 1 }, [footer()]),
-          box({ flexShrink: 0, paddingX: 1 }, [
-            state.connected
-              ? text({ color: "green", wrap: "truncate" }, `● ${props.url}`)
-              : text({ color: "red", wrap: "truncate" }, "● Slidev に接続しています…"),
-          ]),
+          props.url &&
+            box({ flexShrink: 0, paddingX: 1 }, [
+              state.connected
+                ? text({ color: "green", wrap: "truncate" }, `● ${props.url}`)
+                : text({ color: "red", wrap: "truncate" }, "● Slidev に接続しています…"),
+            ]),
         ],
       );
     };

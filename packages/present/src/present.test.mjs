@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { renderToString, Text } from "@vue-tui/runtime";
+import { stripVTControlCharacters } from "node:util";
+import stringWidth from "string-width";
+import { renderToString } from "@vue-tui/runtime";
 import { h, shallowRef } from "vue";
 import { test } from "vite-plus/test";
 import { App } from "./app.mjs";
-import { loadDeck, resolveDeck, toPlainText } from "./deck.mjs";
+import { loadDeck, resolveDeck } from "./deck.mjs";
+import { parseSlideContent } from "./markdown.mjs";
 import { createSession, elapsedMs, formatTime } from "./session.mjs";
+import { renderSlide } from "./slide.mjs";
 
 const root = resolve(import.meta.dirname, "../../..");
 
@@ -67,7 +71,7 @@ async function startFakeSlidev(totals, delay = 20) {
 
 test("rapid key presses walk through every click step in both directions", async () => {
   const slidev = await startFakeSlidev([0, 2, 0]);
-  const session = createSession({ url: slidev.url, getTotal: () => 3 });
+  const session = createSession({ url: slidev.url, getTotal: () => 3, getClicks: () => 0 });
   try {
     await slidev.connected;
     await Promise.all(Array.from({ length: 6 }, () => session.next()));
@@ -82,7 +86,11 @@ test("rapid key presses walk through every click step in both directions", async
 });
 
 test("a failed request leaves the current page unchanged", async () => {
-  const session = createSession({ url: "http://127.0.0.1:1/", getTotal: () => 3 });
+  const session = createSession({
+    url: "http://127.0.0.1:1/",
+    getTotal: () => 3,
+    getClicks: () => 0,
+  });
   try {
     await session.next();
     assert.equal(session.state.page, 1);
@@ -99,19 +107,85 @@ test("timer keeps elapsed time across a pause", () => {
   assert.equal(formatTime(-5000), "-00:05");
 });
 
-test("Markdown is shown as readable text without touching code", () => {
-  assert.equal(
-    toPlainText(
-      '# A<br>**B**\n::right::\n{class="x"}\n![図](/a.png){width="1"}\n[x](https://x.com) `<head>`\n```html\n<b>**raw**</b>\n```',
-    ),
-    "A B\n[画像: 図]\nx <head>\n  <b>**raw**</b>",
+const publicDir = join(root, "apps/web/public");
+const plain = (lines) => stripVTControlCharacters(lines.join("\n"));
+const render = (content, { frontmatter = {}, ...options } = {}) =>
+  renderSlide(
+    { frontmatter: { layout: "content", ...frontmatter }, ...parseSlideContent(content) },
+    { width: 60, height: 20, publicDir, ...options },
+  );
+
+test("without a browser, v-click steps come from the Markdown", async () => {
+  const clicks = [0, 2, 0];
+  const session = createSession({ getTotal: () => 3, getClicks: (page) => clicks[page - 1] });
+  const visited = [];
+  for (const step of ["next", "next", "next", "next", "next", "prev"]) {
+    await session[step]();
+    visited.push(`${session.state.page}.${session.state.clicks}`);
+  }
+  assert.deepEqual(visited, ["2.0", "2.1", "2.2", "3.0", "3.0", "2.2"]);
+});
+
+test("Slidev Markdown is drawn without markup or MDC attributes", async () => {
+  const { lines } = await render(
+    '# 見出し<br>二行目\n\n- **太字** [リンク](https://example.com){class="x"} `<head>`\n{class="y"}\n\n```ts\nconst a = "<b>";\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |',
+  );
+  const screen = plain(lines);
+  for (const expected of ["見出し", "二行目", "• 太字 リンク <head>", 'const a = "<b>";', "A   B"])
+    assert(screen.includes(expected), `${expected}\n${screen}`);
+  assert.doesNotMatch(screen, /class=|\*\*|```/);
+});
+
+test("every line fills the width exactly, including wrapped Japanese", async () => {
+  const { lines } = await render("- 選択肢が多く、新たな出会いがある。オプションも優秀", {
+    width: 24,
+  });
+  for (const line of lines) assert.equal(stringWidth(line), 24);
+  assert.doesNotMatch(plain(lines), /^\s*[、。]/m);
+});
+
+test("v-click reveals and hides content without moving the rest", async () => {
+  const content = "<v-clicks>\n\n- 一つ目\n- 二つ目\n\n</v-clicks>\n\n最後の行";
+  assert.equal(parseSlideContent(content).clicks, 2);
+  const [first, last] = await Promise.all(
+    [1, 2].map(async (clicks) => plain((await render(content, { clicks })).lines).split("\n")),
+  );
+  const row = (lines, text) => lines.findIndex((line) => line.includes(text));
+  assert.equal(row(first, "二つ目"), -1);
+  assert(row(last, "二つ目") > 0);
+  assert.equal(row(first, "最後の行"), row(last, "最後の行"));
+
+  const images = parseSlideContent('![a](/a.png){v-click.hide="1"}\n\n![b](/b.png){v-click="1"}');
+  assert.deepEqual(
+    images.slots.default.map(({ from, until }) => [from, until]),
+    [
+      [undefined, 1],
+      [1, undefined],
+    ],
   );
 });
 
-test("a list marker stays on the same line as long Japanese text", () => {
-  const body = toPlainText("- 選択肢が多く新たな出会いがある");
-  const screen = renderToString({ render: () => h(Text, null, () => body) }, { width: 20 });
-  assert.match(screen, /^-\s選択肢/);
+test("text stays readable when its color matches the background", async () => {
+  const { lines } = await render("本文", { frontmatter: { backgroundColor: "#fff" } });
+  assert(lines.some((line) => line.includes("38;2;0;0;0") && line.includes("本")));
+});
+
+test("every registered deck renders inside a normal terminal", { timeout: 60_000 }, async () => {
+  const decks = JSON.parse(await readFile(join(root, "apps/decks/decks.json"), "utf8"));
+  for (const slug of Object.keys(decks)) {
+    const { slides } = await loadDeck(resolveDeck(root, slug));
+    assert.equal(slides.length, decks[slug].count);
+    for (const [index, slide] of slides.entries()) {
+      const { lines, clipped } = await renderSlide(slide, {
+        width: 120,
+        height: 34,
+        clicks: slide.clicks,
+        publicDir,
+      });
+      assert.equal(lines.length, 34);
+      assert.equal(clipped, false, `${slug}/${index + 1}`);
+    }
+  }
 });
 
 test("notes, duration and hidden slides follow Slidev's own parser", async () => {
@@ -125,7 +199,7 @@ test("notes, duration and hidden slides follow Slidev's own parser", async () =>
     const deck = await loadDeck({ entry, cwd });
     assert.equal(deck.durationMs, 300_000);
     assert.deepEqual(
-      deck.slides.map(({ body, note }) => [body, note]),
+      deck.slides.map(({ slots, note }) => [slots.default[0].runs[0].text, note]),
       [
         ["One", "ひとこと"],
         ["Two", ""],
@@ -141,26 +215,17 @@ test("registered decks resolve, including nested slugs", () => {
   assert.throws(() => resolveDeck(root, "missing"), /登録されていません/);
 });
 
-test("the presenter screen shows notes and the upcoming slide", () => {
+test("the app starts on the slide with only a page number around it", () => {
   const deck = shallowRef({
     title: "Talk",
     durationMs: 0,
-    slides: [
-      { body: "いまの本文", note: "話すこと" },
-      { body: "つぎの本文", note: "" },
-    ],
+    slides: [1, 2].map(() => ({ frontmatter: {}, note: "話すこと", ...parseSlideContent("本文") })),
   });
-  const state = {
-    connected: true,
-    page: 1,
-    clicks: 1,
-    clicksTotal: 2,
-    timer: { status: "stopped" },
-  };
+  const session = createSession({ getTotal: () => 2, getClicks: () => 0 });
   const screen = renderToString(
-    { render: () => h(App, { deck, session: { state }, url: "http://localhost:3030/" }) },
+    { render: () => h(App, { deck, session, publicDir }) },
     { width: 100, height: 24 },
   );
-  for (const expected of ["Talk", "1/2", "◆ 1/2", "いまの本文", "つぎの本文", "話すこと"])
-    assert(screen.includes(expected), `${expected}\n${screen}`);
+  assert.match(screen, /1\/2/);
+  assert.doesNotMatch(screen, /話すこと/);
 });

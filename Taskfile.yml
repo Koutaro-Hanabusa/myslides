@@ -18,10 +18,11 @@ tasks:
       - node scripts/new-slide.mjs corporate {{.CLI_ARGS}}
 
   present:
-    desc: Present a slide deck with speaker notes and a timer in the terminal
+    desc: Present a slide deck in the terminal
     summary: |
       Usage:
-        task present -- <slide-name> [--port 3030] [--no-open]
+        task present -- <slide-name>
+        task present -- <slide-name> --browser [--port 3030] [--no-open]
     interactive: true
     cmds:
       - node packages/present/src/cli.mjs {{.CLI_ARGS}}

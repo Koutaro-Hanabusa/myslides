@@ -9,16 +9,17 @@ const LAST_CLICK = 999999;
 const stoppedTimer = () => ({ status: "stopped", slides: {}, startedAt: 0, pausedAt: 0 });
 
 /**
- * Slidev の開発サーバーが持つ共有状態（nav）に、発表者として参加する。
- * v-click の段階数はブラウザだけが知っているため、移動ごとにブラウザの応答を待ち、
- * 連打しても段階を飛ばしたり古い応答で巻き戻ったりしないよう直列に処理する。
+ * スライドの位置とタイマーを管理する。url を渡すと Slidev の開発サーバーが持つ
+ * 共有状態（nav）に発表者として参加し、ブラウザと同期する。同期中は実際の v-click の
+ * 段階数をブラウザから受け取るため、移動ごとに応答を待ち、連打しても段階を
+ * 飛ばしたり古い応答で巻き戻ったりしないよう直列に処理する。
  */
-export function createSession({ url, getTotal, ackTimeout = 600, retryDelay = 500 }) {
+export function createSession({ url, getTotal, getClicks, ackTimeout = 600, retryDelay = 500 }) {
   const state = reactive({
     connected: false,
     page: 1,
     clicks: 0,
-    clicksTotal: 0,
+    clicksTotal: getClicks(1),
     timer: stoppedTimer(),
   });
   let socket;
@@ -59,6 +60,7 @@ export function createSession({ url, getTotal, ackTimeout = 600, retryDelay = 50
   }
 
   async function publish() {
+    if (!url) return true;
     try {
       const response = await fetch(new URL(NAV_PATH, url), {
         method: "POST",
@@ -85,6 +87,11 @@ export function createSession({ url, getTotal, ackTimeout = 600, retryDelay = 50
     page = Math.min(Math.max(page, 1), getTotal());
     if (page === state.page && clicks === state.clicks) return;
     const samePage = page === state.page;
+    const clicksTotal = samePage ? state.clicksTotal : getClicks(page);
+    if (!url) {
+      Object.assign(state, { page, clicks: Math.min(clicks, clicksTotal), clicksTotal });
+      return;
+    }
     const previous = { page: state.page, clicks: state.clicks, clicksTotal: state.clicksTotal };
     const acknowledged = new Promise((resolve) => {
       const timeout = setTimeout(resolve, ackTimeout);
@@ -99,7 +106,7 @@ export function createSession({ url, getTotal, ackTimeout = 600, retryDelay = 50
       };
     });
     const current = pending;
-    Object.assign(state, { page, clicks, clicksTotal: samePage ? state.clicksTotal : 0 });
+    Object.assign(state, { page, clicks, clicksTotal });
     if (await publish()) {
       await acknowledged;
       if (pending === current) pending = undefined;
@@ -115,7 +122,7 @@ export function createSession({ url, getTotal, ackTimeout = 600, retryDelay = 50
     return publish();
   };
 
-  connect();
+  if (url) connect();
 
   return {
     state,
@@ -132,6 +139,13 @@ export function createSession({ url, getTotal, ackTimeout = 600, retryDelay = 50
         if (state.page > 1) return move(state.page - 1, LAST_CLICK);
       }),
     goto: (page) => enqueue(() => move(page, 0)),
+    /** 編集でスライドの枚数や段階数が変わったとき、位置を範囲内に収める。 */
+    refresh() {
+      if (url) return;
+      state.page = Math.min(state.page, getTotal());
+      state.clicksTotal = getClicks(state.page);
+      state.clicks = Math.min(state.clicks, state.clicksTotal);
+    },
     toggleTimer() {
       const { status, startedAt, pausedAt } = state.timer;
       const now = Date.now();

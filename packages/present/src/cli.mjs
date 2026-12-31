@@ -10,7 +10,11 @@ import { loadDeck, resolveDeck } from "./deck.mjs";
 import { createSession } from "./session.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
-const USAGE = "使い方: task present -- <スライド名> [--port 3030] [--no-open]";
+const USAGE = `使い方: task present -- <スライド名> [--browser [--port 3030] [--no-open]]
+
+  --browser  Slidev も起動し、ブラウザのスライドを同期して操作する
+  --port     Slidev のポート番号
+  --no-open  ブラウザを自動で開かない`;
 
 function isFree(port) {
   return new Promise((done) => {
@@ -76,13 +80,14 @@ async function waitForServer(url, slidev) {
 }
 
 /** 発表直前の修正もノートに反映する。保存途中で読めない間は前の内容を保つ。 */
-function watchDeck(deck, data) {
+function watchDeck(deck, data, onReload) {
   let timeout;
   const reload = () => {
     clearTimeout(timeout);
     timeout = setTimeout(async () => {
       try {
         data.value = await loadDeck(deck);
+        onReload();
       } catch {
         // 次の保存で読み直す
       }
@@ -99,6 +104,7 @@ async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      browser: { type: "boolean" },
       port: { type: "string" },
       "no-open": { type: "boolean" },
       help: { type: "boolean", short: "h" },
@@ -109,25 +115,34 @@ async function main() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw new Error("発表者モードは対話できるターミナルで実行してください");
   const data = shallowRef(await loadDeck(deck));
-  const port = await findPort(values.port);
-  const url = `http://localhost:${port}/`;
-
-  console.log(`Slidev を起動しています… ${url}`);
-  const slidev = startSlidev(deck, port, !values["no-open"]);
-  const stop = () => slidev.child.kill();
-  process.once("exit", stop);
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => process.exit(1));
-
-  await waitForServer(url, slidev);
-  const session = createSession({ url, getTotal: () => data.value.slides.length });
-  const unwatch = watchDeck(deck, data);
-  const app = createApp(App, { deck: data, session, url });
+  const slidev = values.browser && (await launchSlidev(deck, values));
+  const url = slidev ? slidev.url : undefined;
+  const session = createSession({
+    url,
+    getTotal: () => data.value.slides.length,
+    getClicks: (page) => data.value.slides[page - 1]?.clicks ?? 0,
+  });
+  const unwatch = watchDeck(deck, data, () => session.refresh());
+  const app = createApp(App, { deck: data, session, url, publicDir: deck.publicDir });
   app.mount({ mode: "fullscreen", exitOnCtrlC: true });
-  const crash = await Promise.race([app.waitUntilExit().then(() => undefined), slidev.exited]);
+  const finished = [app.waitUntilExit().then(() => undefined)];
+  if (slidev) finished.push(slidev.exited);
+  const crash = await Promise.race(finished);
   if (crash) app.unmount();
   unwatch();
   session.close();
-  if (crash) throw new Error(`${crash}\n${slidev.getLog()}`);
+  if (crash) throw new Error([crash, slidev.getLog()].join("\n"));
+}
+
+async function launchSlidev(deck, options) {
+  const port = await findPort(options.port);
+  const url = `http://localhost:${port}/`;
+  console.log(`Slidev を起動しています… ${url}`);
+  const slidev = startSlidev(deck, port, !options["no-open"]);
+  process.once("exit", () => slidev.child.kill());
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => process.exit(1));
+  await waitForServer(url, slidev);
+  return { ...slidev, url };
 }
 
 try {

@@ -161,22 +161,25 @@ task pdf -- nix-for-everyone slides.pdf   # SlidevでPDF出力（クリック段
 ### ターミナルで発表する
 
 ```sh
-task present -- void-og-image            # Slidevを起動し、ブラウザと発表者画面を開く
-task present -- void-og-image --no-open  # ブラウザを自動で開かない
+task present -- void-og-image            # ターミナルにスライドを表示する
+task present -- void-og-image --browser  # Slidevも起動し、ブラウザのスライドを同期して操作する
 ```
 
-ブラウザを投影側に出し、手元のターミナルで現在・次のスライド、ノート、経過時間を見ながら操作します。`v-click`の段階送りにも対応し、ブラウザ側で操作した場合もターミナルに反映されます。ノートは各スライド末尾のHTMLコメントです。先頭のfrontmatterに`duration: 10min`を書くと残り時間も表示します。
+[presenterm](https://github.com/mfontanini/presenterm)のように、同じ`slides.md`をターミナルへ直接描画します。`layout`・背景・画像・表・コードハイライト・`v-click`・`SlideGroup`・`CodePanel`に対応しています。画像は文字セルで描くため粗くなり、`AutofocusDemo`や`SlideVideo`は名前だけを表示します。24bitカラー対応のターミナルを使い、文字の大きさはターミナルのフォントサイズで調整してください。
 
-| キー                    | 操作                                |
-| ----------------------- | ----------------------------------- |
-| `→` / `Space` / `Enter` | 次へ                                |
-| `←`                     | 前へ                                |
-| `↑` / `↓`               | ノートをスクロール                  |
-| 数字 + `Enter`          | 指定ページへ移動                    |
-| `t` / `r`               | タイマーの開始・一時停止 / リセット |
-| `q` を2回 / `Ctrl+C`    | 終了（Slidevも停止）                |
+| キー                    | 操作                                                   |
+| ----------------------- | ------------------------------------------------------ |
+| `→` / `Space` / `Enter` | 次へ                                                   |
+| `←`                     | 前へ                                                   |
+| 数字 + `Enter`          | 指定ページへ移動                                       |
+| `n`                     | 発表者画面（次のスライド・ノート・タイマー）の切り替え |
+| `↑` / `↓`               | ノートをスクロール                                     |
+| `t` / `r`               | タイマーの開始・一時停止 / リセット                    |
+| `q` / `Ctrl+C`          | 終了（`--browser`では`q`を2回。Slidevも停止）          |
 
-[vue-tui](https://github.com/vuejs-ai/vue-tui)でSlidevの開発サーバーを包んだもので、実装は `packages/present/` にあります。Slidevの内部同期（`/@server-reactive/nav`）を使うため、Slidevの更新時は動作を確認してください。
+ノートは各スライド末尾のHTMLコメントです。先頭のfrontmatterに`duration: 10min`を書くと残り時間も表示します。
+
+描画には[vue-tui](https://github.com/vuejs-ai/vue-tui)を使い、実装は `packages/present/` にあります。`--browser`はSlidevの内部同期（`/@server-reactive/nav`）を使うため、Slidevの更新時は動作を確認してください。
 
 OG画像は各資料の `og-image.png` をGit管理し、通常ビルドではそのままコピーします。新規作成・表紙変更時だけ `generate:ogp` を実行し、生成画像もコミットしてください。
 
